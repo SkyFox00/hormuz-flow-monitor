@@ -25,8 +25,13 @@ GRID = "rgba(128,128,128,0.15)"
 st.set_page_config(page_title="Hormuz Flow Monitor", layout="wide")
 
 
-@st.cache_data(ttl=3600)
-def load():
+def data_version() -> str:
+    """Changes whenever any data file changes, so the cache below never serves stale numbers."""
+    return "|".join(f"{f.name}:{f.stat().st_mtime_ns}:{f.stat().st_size}" for f in sorted(DATA.glob("*")) if f.is_file())
+
+
+@st.cache_data
+def load(version: str):
     table = pd.read_csv(DATA / "hormuz_flows.csv", parse_dates=["date"])
     summary = json.loads((DATA / "summary.json").read_text())
     bench_path = DATA / "benchmarks.csv"
@@ -57,7 +62,7 @@ if not (DATA / "hormuz_flows.csv").exists():
     st.error("No data yet. Run `python scripts/update_data.py` (live) or `python scripts/make_sample_data.py` (sample).")
     st.stop()
 
-table, s, bench, prices, pa = load()
+table, s, bench, prices, pa = load(data_version())
 
 st.title("Hormuz Flow Monitor")
 st.caption(
@@ -130,7 +135,7 @@ st.caption("Dotted vertical line: Iran closes the strait, 28 Feb 2026.")
 # ---------------------------------------------------------------------------------------------------------------
 st.header("Price impact")
 if pa is None or prices is None:
-    st.info("Run `python scripts/update_data.py` to build the price analysis.")
+    st.info("The price analysis appears after the daily data update has run once (GitHub Actions > Update data).")
 else:
     ev, sens = pa["event"], pa["sensitivity"]
     st.markdown(
