@@ -1,11 +1,35 @@
 # Hormuz Flow Monitor
 
-How much oil is getting through the Strait of Hormuz since Iran closed it on 28 February 2026, and what does it mean
-for oil prices?
+**How much oil is still getting through the Strait of Hormuz since Iran closed it on 28 February 2026, and what has
+that done to oil prices?** A daily-updating dashboard and analysis built on free public data.
 
-This project turns free daily tanker-transit data into an estimate of **million barrels per day (mb/d)** through the
-strait, compares it with the pre-crisis level of **20.7 mb/d** (EIA, 2024), and sets it next to the Brent price.
-A dashboard updates every day, and a weekly note summarises the numbers in the format a commodities analyst would use.
+**Live dashboard:** _link coming soon_ · **Analyst note:** [Hormuz Gone Dark (Dec 2026)](docs/analyst-note-2026-12.md)
+
+## Findings (as of 7 Dec 2026)
+
+- **The oil trade has gone dark.** Public ship tracking shows about 0.1 million barrels a day crossing Hormuz, against
+  20.7 before the crisis. Industry trackers using satellite imagery estimate about 9.25, roughly half of normal:
+  most tankers now sail with their transponders off.
+- **Brent jumped 94% at the peak** ($71 to $138 by 7 April) and still carries a premium of about $26 a barrel.
+- **Rule of thumb:** each million barrels a day missing from Hormuz is worth about $2.30 on Brent today; a full
+  reopening points back toward $68.
+- **Since August, Brent has swung between $91 and $124 while visible traffic stayed near zero,** pointing to the risk
+  to the remaining export routes as the main price driver.
+
+![Visible Hormuz flow vs Brent](docs/flow-vs-brent.png)
+
+## What this project shows
+
+| Skill | Where |
+| --- | --- |
+| Pulling and cleaning public data through APIs | `src/hormuz/fetch.py` (IMF PortWatch, FRED) |
+| Turning ship data into an oil-flow estimate, calibrated to EIA | `src/hormuz/model.py` |
+| Event study, spreads, volatility and a scenario model | `src/hormuz/prices.py` |
+| A live dashboard | `app.py` (Streamlit) |
+| Automated daily updates and tests | `.github/workflows/update-data.yml`, `tests/` |
+| Writing up a market view | [Analyst note](docs/analyst-note-2026-12.md) |
+
+![Dashboard](docs/dashboard.png)
 
 ## How it works
 
