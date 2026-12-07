@@ -160,6 +160,7 @@ else:
 
     if "spread_usd" in prices.columns:
         sp = prices[prices["date"] >= start]
+        sp = sp.dropna(subset=["spread_usd"])  # Brent and WTI have different holidays
         fig4 = go.Figure(go.Scatter(x=sp["date"], y=sp["spread_usd"], mode="lines",
                                     line=dict(color=PRICE_COLOR, width=2),
                                     hovertemplate="Brent minus WTI: $%{y:.2f}<extra></extra>"))
