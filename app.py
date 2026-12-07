@@ -186,13 +186,40 @@ else:
         f"(current flow {sens['current_flow_mbd']} mb/d from {sens['current_flow_source']}). "
         "A straight line from one episode, not a forecast."
     )
-    pct = st.slider("Hormuz flow, % of normal", 0, 100, int(round(100 * sens["current_flow_mbd"] / BASELINE_MBD)), 5)
-    implied = sens["pre_crisis_brent_usd"] + sens["usd_per_mbd"] * BASELINE_MBD * (1 - pct / 100)
-    k1, k2, k3 = st.columns(3)
-    k1.metric("Implied Brent", f"${implied:.0f}")
-    diff = round(implied - sens["current_brent_usd_20d"])
-    k2.metric("vs Brent now (20-day avg)", f"{diff:+d} USD" if diff else "about the same")
-    k3.metric("Pre-crisis Brent", f"${sens['pre_crisis_brent_usd']:.0f}")
+    pre, now = sens["pre_crisis_brent_usd"], sens["current_brent_usd_20d"]
+    per_mbd = sens["premium_usd"] / sens["shortfall_mbd"]  # unrounded, so the two sliders agree to the cent
+    max_price = pre + per_mbd * BASELINE_MBD  # implied Brent if Hormuz flow fell to zero
+
+    def flow_to_price(pct: float) -> float:
+        return pre + per_mbd * BASELINE_MBD * (1 - pct / 100)
+
+    def price_to_flow(price: float) -> float:
+        return 100 * (1 - (price - pre) / (per_mbd * BASELINE_MBD))
+
+    left_col, right_col = st.columns(2)
+    with left_col:
+        st.markdown("**Start from flow:** what Brent price does it imply?")
+        pct = st.slider("Hormuz flow, % of normal", 0.0, 100.0,
+                        round(100 * sens["current_flow_mbd"] / BASELINE_MBD, 1), 0.5, format="%.1f%%")
+        implied = flow_to_price(pct)
+        m1, m2 = st.columns(2)
+        m1.metric("Implied Brent", f"${implied:,.2f}")
+        m2.metric("vs Brent now", f"{implied - now:+,.2f} USD", delta_color="off")
+        st.caption(f"{BASELINE_MBD * pct / 100:.2f} million b/d flowing, {BASELINE_MBD * (1 - pct / 100):.2f} missing.")
+    with right_col:
+        st.markdown("**Start from price:** what Hormuz flow is the market pricing?")
+        price = st.slider("Brent price, USD per barrel", round(pre, 2), round(max_price, 2), round(now, 2), 0.25,
+                          format="$%.2f")
+        flow_pct = price_to_flow(price)
+        m3, m4 = st.columns(2)
+        m3.metric("Implied Hormuz flow", f"{flow_pct:.2f}% of normal")
+        m4.metric("Million b/d", f"{BASELINE_MBD * flow_pct / 100:.2f}")
+        st.caption(f"Range: ${pre:,.2f} (fully open) to ${max_price:,.2f} (fully shut).")
+
+    st.caption(
+        f"Pre-crisis Brent ${pre:,.2f} · Brent now (20-day average) ${now:,.2f} · "
+        f"${per_mbd:.2f} per million b/d missing."
+    )
 
 
 with st.expander("Method and caveats"):
