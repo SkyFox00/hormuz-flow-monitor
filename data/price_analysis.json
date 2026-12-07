@@ -1,0 +1,89 @@
+{
+  "event": {
+    "base_date": "2026-02-27",
+    "base_brent_usd": 71.32,
+    "peak_date": "2026-04-07",
+    "peak_brent_usd": 138.21,
+    "peak_change_pct": 93.8
+  },
+  "event_study": [
+    {
+      "trading_days_after": 1,
+      "date": "2026-03-02",
+      "brent_usd": 77.24,
+      "change_usd": 5.92,
+      "change_pct": 8.3
+    },
+    {
+      "trading_days_after": 5,
+      "date": "2026-03-06",
+      "brent_usd": 95.74,
+      "change_usd": 24.42,
+      "change_pct": 34.2
+    },
+    {
+      "trading_days_after": 20,
+      "date": "2026-03-27",
+      "brent_usd": 121.47,
+      "change_usd": 50.15,
+      "change_pct": 70.3
+    },
+    {
+      "trading_days_after": 60,
+      "date": "2026-05-28",
+      "brent_usd": 95.47,
+      "change_usd": 24.15,
+      "change_pct": 33.9
+    },
+    {
+      "trading_days_after": 120,
+      "date": "2026-08-20",
+      "brent_usd": 94.0,
+      "change_usd": 22.68,
+      "change_pct": 31.8
+    }
+  ],
+  "before_after": [
+    {
+      "measure": "brent_usd",
+      "before": 68.37,
+      "since_closure": 102.2,
+      "change": 33.83
+    },
+    {
+      "measure": "wti_usd",
+      "before": 61.99,
+      "since_closure": 92.33,
+      "change": 30.34
+    },
+    {
+      "measure": "spread_usd",
+      "before": 6.36,
+      "since_closure": 10.35,
+      "change": 3.99
+    },
+    {
+      "measure": "brent_vol_20d",
+      "before": 33.75,
+      "since_closure": 72.36,
+      "change": 38.61
+    }
+  ],
+  "sensitivity": {
+    "pre_crisis_brent_usd": 68.37,
+    "current_brent_usd_20d": 94.64,
+    "premium_usd": 26.27,
+    "current_flow_mbd": 9.25,
+    "shortfall_mbd": 11.45,
+    "shortfall_pct_world": 11.0,
+    "usd_per_mbd": 2.29,
+    "pct_price_per_pct_supply": 3.49,
+    "current_flow_source": "Kpler (via Global Energy Flow), 2026-11-24"
+  },
+  "scenarios": {
+    "25%": 103.92,
+    "50%": 92.07,
+    "75%": 80.22,
+    "100%": 68.37
+  }
+}
