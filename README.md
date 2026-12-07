@@ -12,7 +12,7 @@ A dashboard updates every day, and a weekly note summarises the numbers in the f
 1. **Data** (`src/hormuz/fetch.py`)
    - [IMF PortWatch](https://portwatch.imf.org) daily chokepoint data: tanker transits (`n_tanker`) and estimated cargo
      in metric tonnes (`capacity_tanker`), built from satellite and shore AIS ship signals.
-   - [FRED DCOILBRENTEU](https://fred.stlouisfed.org/series/DCOILBRENTEU): Brent spot price, USD/barrel (EIA data).
+   - [FRED DCOILBRENTEU](https://fred.stlouisfed.org/series/DCOILBRENTEU) and [DCOILWTICO](https://fred.stlouisfed.org/series/DCOILWTICO): Brent and WTI spot prices, USD/barrel (EIA data).
 2. **Estimate** (`src/hormuz/model.py`)
    - Scale tonnes to barrels so the 2024 average equals EIA's 20.7 mb/d, apply that factor to every day, and take a
      7-day average. The calibrated factor lands near the textbook 7.33 barrels per tonne of crude, which is a useful
@@ -29,7 +29,7 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python -m pytest -q                # 8 tests should pass
+python -m pytest -q                # 12 tests should pass
 python scripts/update_data.py      # downloads real data into data/
 streamlit run app.py               # opens the dashboard in your browser
 python scripts/weekly_note.py      # writes notes/<date>.md
@@ -57,11 +57,15 @@ shows a yellow SAMPLE DATA banner while it is using it.
 Cross-check the latest number against public briefs from Kpler, Lloyd's List Intelligence or Windward, and explain
 any gap in the weekly note.
 
-## Next: price model (Option B)
+## Price impact (`src/hormuz/prices.py`)
 
-- Event study of Brent around 28 Feb 2026.
-- Regression of Brent on the flow shortfall and US crude stocks (EIA weekly data).
-- A "what if flows recover to X% of normal" scenario slider.
+- **Event study:** Brent's move from the last close before 28 Feb 2026 to 1, 5, 20, 60 and 120 trading days after.
+- **Market stress:** the Brent minus WTI spread (US crude vs seaborne crude) and Brent's 20-day volatility,
+  60 days before the closure vs every day since.
+- **Scenario slider:** a rule of thumb from today's numbers, dollars of Brent premium per million b/d missing,
+  used to ask "what would Brent be if flows recovered to X% of normal?". It is a straight line from one episode,
+  not a forecast: stock releases, spare capacity elsewhere and fear of what comes next all move prices too.
+- Results are saved to `data/price_analysis.json` on every run.
 
 ## Sources
 

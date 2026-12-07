@@ -16,6 +16,8 @@ PORTWATCH_START = "2019-01-01"
 
 # Brent spot price, USD per barrel, published by EIA and mirrored on FRED (no key needed for the CSV).
 FRED_BRENT_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU"
+# WTI spot (US crude, Cushing, Oklahoma). Comparing it with Brent shows whether the shock is global or regional.
+FRED_WTI_CSV = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILWTICO"
 
 # Calibration: EIA says 20.7 million barrels/day of oil passed through Hormuz in 2024
 # (14.6 crude + 6.1 products). We scale PortWatch tonnes so the 2024 average matches it.
@@ -31,3 +33,12 @@ BARRELS_PER_TONNE_CRUDE = 7.33
 CLOSURE_DATE = "2026-02-28"
 
 ROLLING_DAYS = 7
+
+# Price analysis -------------------------------------------------------------
+# World oil demand, million b/d. EIA says Hormuz's 20.9 mb/d (1H25) was about 20% of world consumption,
+# which implies roughly 104 mb/d.
+WORLD_DEMAND_MBD = 104.0
+# "Before" price window for the event study: the 60 calendar days before the closure.
+PRE_EVENT_DAYS = 60
+# Event-study horizons, in trading days after the closure.
+EVENT_HORIZONS = [1, 5, 20, 60, 120]

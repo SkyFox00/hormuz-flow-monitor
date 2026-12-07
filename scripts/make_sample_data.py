@@ -15,7 +15,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from hormuz import config, model  # noqa: E402
+from hormuz import config, model, prices as price_analysis  # noqa: E402
+from update_data import write_price_analysis  # noqa: E402
 
 
 def main() -> None:
@@ -37,7 +38,8 @@ def main() -> None:
     brent = 80 + rng.normal(0, 1.2, len(trading)).cumsum() * 0.3
     shock = trading >= config.CLOSURE_DATE
     brent[shock] += 35 * np.exp(-(trading[shock] - pd.Timestamp(config.CLOSURE_DATE)).days / 200) + 10
-    prices = pd.DataFrame({"date": trading, "brent_usd": brent.round(2)})
+    wti = brent - 4 - 3 * shock + rng.normal(0, 0.5, len(trading))
+    prices = pd.DataFrame({"date": trading, "brent_usd": brent.round(2), "wti_usd": wti.round(2)})
 
     config.DATA_DIR.mkdir(exist_ok=True)
     table, factor = model.estimate_flows(flows, prices)
@@ -46,7 +48,9 @@ def main() -> None:
     summary["barrels_per_tonne_calibrated"] = round(factor, 2)
     summary["source"] = "sample"
     (config.DATA_DIR / "summary.json").write_text(json.dumps(summary, indent=2))
+    price_analysis.add_market_measures(prices).to_csv(config.DATA_DIR / "prices.csv", index=False)
     print("Wrote SAMPLE data:", json.dumps(summary, indent=2))
+    write_price_analysis(prices, table)
 
 
 if __name__ == "__main__":

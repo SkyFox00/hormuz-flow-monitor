@@ -31,7 +31,10 @@ def load():
     summary = json.loads((DATA / "summary.json").read_text())
     bench_path = DATA / "benchmarks.csv"
     bench = pd.read_csv(bench_path, parse_dates=["date"]) if bench_path.exists() else pd.DataFrame()
-    return table, summary, bench
+    prices = pd.read_csv(DATA / "prices.csv", parse_dates=["date"]) if (DATA / "prices.csv").exists() else None
+    pa_path = DATA / "price_analysis.json"
+    analysis = json.loads(pa_path.read_text()) if pa_path.exists() else None
+    return table, summary, bench, prices, analysis
 
 
 def base_layout(fig: go.Figure, title: str, y_title: str, height: int = 320) -> go.Figure:
@@ -54,7 +57,7 @@ if not (DATA / "hormuz_flows.csv").exists():
     st.error("No data yet. Run `python scripts/update_data.py` (live) or `python scripts/make_sample_data.py` (sample).")
     st.stop()
 
-table, s, bench = load()
+table, s, bench, prices, pa = load()
 
 st.title("Hormuz Flow Monitor")
 st.caption(
@@ -103,25 +106,88 @@ if not bench.empty:
 fig.add_hline(y=BASELINE_MBD, line=dict(color=REF_COLOR, width=1, dash="dash"),
               annotation_text=f"Pre-crisis {BASELINE_MBD} mb/d", annotation_position="top right")
 base_layout(fig, "Oil flow through Hormuz: AIS-visible estimate (blue) vs published estimates (violet), million barrels/day", "mb/d", 380)
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig, width="stretch")
 
-# Chart 2: Brent, its own axis (never a dual-axis chart).
-if "brent_usd" in view.columns:
-    fig2 = go.Figure(go.Scatter(x=view["date"], y=view["brent_usd"], mode="lines",
+# Chart 2: Brent, its own axis (never a dual-axis chart). Uses the full price file, so it runs past PortWatch's lag.
+pview = prices[prices["date"] >= start] if prices is not None else view
+if "brent_usd" in pview.columns:
+    fig2 = go.Figure(go.Scatter(x=pview["date"], y=pview["brent_usd"], mode="lines",
                                 line=dict(color=PRICE_COLOR, width=2),
                                 hovertemplate="Brent: $%{y:.2f}<extra></extra>"))
     base_layout(fig2, "Brent crude spot price (USD/barrel)", "USD/bbl")
     fig2.update_yaxes(rangemode="normal")
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(fig2, width="stretch")
 
 # Chart 3: tanker count, the raw input behind the estimate.
 fig3 = go.Figure(go.Scatter(x=view["date"], y=view["tankers_7d"], mode="lines",
                             line=dict(color=FLOW_COLOR, width=2),
                             hovertemplate="Tankers/day: %{y:.0f}<extra></extra>"))
 base_layout(fig3, "Tanker transits per day (7-day average)", "tankers/day", 280)
-st.plotly_chart(fig3, use_container_width=True)
+st.plotly_chart(fig3, width="stretch")
 
 st.caption("Dotted vertical line: Iran closes the strait, 28 Feb 2026.")
+
+# ---------------------------------------------------------------------------------------------------------------
+st.header("Price impact")
+if pa is None or prices is None:
+    st.info("Run `python scripts/update_data.py` to build the price analysis.")
+else:
+    ev, sens = pa["event"], pa["sensitivity"]
+    st.markdown(
+        f"Brent closed at **${ev['base_brent_usd']:.2f}** on {ev['base_date']}, the last trading day before the "
+        f"closure. It peaked at **${ev['peak_brent_usd']:.2f}** on {ev['peak_date']} "
+        f"(**{ev['peak_change_pct']:+.0f}%**). Today's price premium over the pre-crisis level is "
+        f"**${sens['premium_usd']:.0f}** a barrel, with about **{sens['shortfall_mbd']:.1f} million b/d** "
+        f"({sens['shortfall_pct_world']:.0f}% of world supply) still missing."
+    )
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Event study")
+        st.caption("Brent's move from the last close before the closure.")
+        et = pd.DataFrame(pa["event_study"]).rename(columns={
+            "trading_days_after": "Trading days after", "date": "Date", "brent_usd": "Brent (USD)",
+            "change_usd": "Change (USD)", "change_pct": "Change (%)"})
+        st.dataframe(et, hide_index=True, width="stretch")
+    with right:
+        st.subheader("Before vs since the closure")
+        st.caption("60 days before vs every day since.")
+        names = {"brent_usd": "Brent (USD)", "wti_usd": "WTI (USD)", "spread_usd": "Brent minus WTI (USD)",
+                 "brent_vol_20d": "Brent volatility (% a year)"}
+        ba = pd.DataFrame(pa["before_after"]).replace({"measure": names}).rename(columns={
+            "measure": "Measure", "before": "Before", "since_closure": "Since closure", "change": "Change"})
+        st.dataframe(ba, hide_index=True, width="stretch")
+
+    if "spread_usd" in prices.columns:
+        sp = prices[prices["date"] >= start]
+        fig4 = go.Figure(go.Scatter(x=sp["date"], y=sp["spread_usd"], mode="lines",
+                                    line=dict(color=PRICE_COLOR, width=2),
+                                    hovertemplate="Brent minus WTI: $%{y:.2f}<extra></extra>"))
+        base_layout(fig4, "Brent minus WTI (USD/barrel): a wider gap means the shock hits seaborne, non-US oil harder",
+                    "USD/bbl", 280)
+        fig4.update_yaxes(rangemode="normal")
+        st.plotly_chart(fig4, width="stretch")
+
+    fig5 = go.Figure(go.Scatter(x=pview["date"], y=pview["brent_vol_20d"], mode="lines",
+                                line=dict(color=PRICE_COLOR, width=2),
+                                hovertemplate="Volatility: %{y:.0f}%<extra></extra>"))
+    base_layout(fig5, "Brent volatility (20-day, annualised %): how nervous the market is", "% a year", 260)
+    st.plotly_chart(fig5, width="stretch")
+
+    st.subheader("Scenario: what if Hormuz flows recover?")
+    st.caption(
+        f"Rule of thumb from today's numbers: each million b/d missing adds about ${sens['usd_per_mbd']:.2f} to Brent "
+        f"(current flow {sens['current_flow_mbd']} mb/d from {sens['current_flow_source']}). "
+        "A straight line from one episode, not a forecast."
+    )
+    pct = st.slider("Hormuz flow, % of normal", 0, 100, int(round(100 * sens["current_flow_mbd"] / BASELINE_MBD)), 5)
+    implied = sens["pre_crisis_brent_usd"] + sens["usd_per_mbd"] * BASELINE_MBD * (1 - pct / 100)
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Implied Brent", f"${implied:.0f}")
+    diff = round(implied - sens["current_brent_usd_20d"])
+    k2.metric("vs Brent now (20-day avg)", f"{diff:+d} USD" if diff else "about the same")
+    k3.metric("Pre-crisis Brent", f"${sens['pre_crisis_brent_usd']:.0f}")
+
 
 with st.expander("Method and caveats"):
     st.markdown(
@@ -145,4 +211,4 @@ Sources: [IMF PortWatch](https://portwatch.imf.org), [EIA World Oil Transit Chok
 with st.expander("Data table"):
     cols = ["date", "n_tanker", "capacity_tanker", "flow_mbd", "flow_mbd_7d", "pct_of_normal", "brent_usd"]
     st.dataframe(view[[c for c in cols if c in view.columns]].sort_values("date", ascending=False).round(2),
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
