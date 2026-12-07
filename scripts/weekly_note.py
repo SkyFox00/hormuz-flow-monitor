@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 TEMPLATE = """# Hormuz Flow Monitor: week to {as_of}
 
-**Headline:** Oil through the Strait of Hormuz averaged an estimated **{flow_mbd_7d} million b/d** over the past
+**Headline:** AIS-visible oil through the Strait of Hormuz averaged an estimated **{flow_mbd_7d} million b/d** over the past
 7 days, **{pct_of_normal}% of the pre-crisis 20.7 million b/d**, {direction} {abs_change} million b/d on the week.
 About **{shortfall_mbd} million b/d** of normal supply is still missing.
 
@@ -30,7 +30,7 @@ _Compare with a published estimate this week (Kpler, Lloyd's List, Windward) and
 
 ## Caveats
 - Estimate, not a measurement: PortWatch cargo tonnes scaled to EIA's 2024 baseline.
-- A floor: tankers sailing with AIS off are not counted.
+- A floor: tankers sailing with AIS off are not counted. Since March 2026 that is most of them, so compare with\n  published estimates (data/benchmarks.csv) before drawing conclusions.
 - PortWatch data lags by several days; Brent is the spot price, not front-month futures.
 """
 

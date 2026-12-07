@@ -19,6 +19,7 @@ CLOSURE_DATE = "2026-02-28"
 FLOW_COLOR = "#257de0"   # blue: oil flow
 PRICE_COLOR = "#f47230"  # orange: Brent
 REF_COLOR = "#8a8a8a"    # gray: reference lines
+BENCH_COLOR = "#6a4ce2"  # violet: published estimates from industry sources
 GRID = "rgba(128,128,128,0.15)"
 
 st.set_page_config(page_title="Hormuz Flow Monitor", layout="wide")
@@ -28,7 +29,9 @@ st.set_page_config(page_title="Hormuz Flow Monitor", layout="wide")
 def load():
     table = pd.read_csv(DATA / "hormuz_flows.csv", parse_dates=["date"])
     summary = json.loads((DATA / "summary.json").read_text())
-    return table, summary
+    bench_path = DATA / "benchmarks.csv"
+    bench = pd.read_csv(bench_path, parse_dates=["date"]) if bench_path.exists() else pd.DataFrame()
+    return table, summary, bench
 
 
 def base_layout(fig: go.Figure, title: str, y_title: str, height: int = 320) -> go.Figure:
@@ -51,7 +54,7 @@ if not (DATA / "hormuz_flows.csv").exists():
     st.error("No data yet. Run `python scripts/update_data.py` (live) or `python scripts/make_sample_data.py` (sample).")
     st.stop()
 
-table, s = load()
+table, s, bench = load()
 
 st.title("Hormuz Flow Monitor")
 st.caption(
@@ -62,6 +65,13 @@ st.caption(
 if s.get("source") == "sample":
     st.warning("SAMPLE DATA: these numbers are made up for testing. Run `python scripts/update_data.py` for real data.")
 
+st.info(
+    "**Read this first.** The blue line counts only tankers that keep their AIS transponders on. Since the closure "
+    "most tankers cross 'dark', so the AIS-visible flow is far below what industry trackers report (violet points, "
+    "from satellite imagery and other sources). The gap between the two is itself the story: how much of the trade "
+    "has gone dark."
+)
+
 # Date range filter, one row above the charts.
 ranges = {"Since 2023": "2023-01-01", "2026 crisis": "2026-01-01", "Last 90 days": None}
 choice = st.radio("Range", list(ranges), index=1, horizontal=True, label_visibility="collapsed")
@@ -70,9 +80,9 @@ view = table[table["date"] >= start]
 
 # Headline numbers.
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Flow, 7-day average", f"{s['flow_mbd_7d']:.1f} mb/d", f"{s['flow_change_wow']:+.1f} vs last week")
-c2.metric("Share of normal", f"{s['pct_of_normal']:.0f}%")
-c3.metric("Missing supply", f"{s['shortfall_mbd']:.1f} mb/d")
+c1.metric("AIS-visible flow, 7-day avg", f"{s['flow_mbd_7d']:.1f} mb/d", f"{s['flow_change_wow']:+.1f} vs last week")
+c2.metric("AIS-visible share of normal", f"{s['pct_of_normal']:.0f}%")
+c3.metric("Not visible on AIS", f"{s['shortfall_mbd']:.1f} mb/d")
 if "brent_usd" in s:
     c4.metric("Brent spot", f"${s['brent_usd']:.2f}", f"{s['brent_change_wow']:+.2f} vs last week", delta_color="off")
 
@@ -84,9 +94,15 @@ fig.add_trace(go.Scatter(x=view["date"], y=view["flow_mbd"], mode="lines", name=
 fig.add_trace(go.Scatter(x=view["date"], y=view["flow_mbd_7d"], mode="lines", name="7-day average",
                          line=dict(color=FLOW_COLOR, width=2),
                          hovertemplate="7-day avg: %{y:.1f} mb/d<extra></extra>"))
+if not bench.empty:
+    b = bench[bench["date"] >= start]
+    fig.add_trace(go.Scatter(x=b["date"], y=b["flow_mbd"], mode="markers", name="Published estimate",
+                             marker=dict(color=BENCH_COLOR, size=10, symbol="diamond"),
+                             customdata=b[["source", "note"]],
+                             hovertemplate="%{customdata[0]}: %{y:.2f} mb/d<br>%{customdata[1]}<extra></extra>"))
 fig.add_hline(y=BASELINE_MBD, line=dict(color=REF_COLOR, width=1, dash="dash"),
               annotation_text=f"Pre-crisis {BASELINE_MBD} mb/d", annotation_position="top right")
-base_layout(fig, "Estimated oil flow through Hormuz (million barrels/day, 7-day average)", "mb/d", 380)
+base_layout(fig, "Oil flow through Hormuz: AIS-visible estimate (blue) vs published estimates (violet), million barrels/day", "mb/d", 380)
 st.plotly_chart(fig, use_container_width=True)
 
 # Chart 2: Brent, its own axis (never a dual-axis chart).
@@ -114,7 +130,9 @@ with st.expander("Method and caveats"):
   metric tonnes, from ship size and draft.
 - **Conversion.** Tonnes are scaled so the 2024 average equals EIA's {BASELINE_MBD} mb/d. The calibrated factor is
   {s.get('barrels_per_tonne_calibrated', 'n/a')} barrels per tonne (textbook crude is about 7.33).
-- **It is a floor.** During the 2026 crisis many tankers sail with AIS transponders off, so they are not counted.
+- **It is a floor, and since March 2026 a very low one.** Most tankers now cross with AIS off, so PortWatch sees almost
+  none of them. Published estimates (Kpler, Lloyd's List, Windward) use satellite imagery and other sources and are
+  kept by hand in `data/benchmarks.csv`; add a row each week.
 - **Mixed cargo.** "Tanker" includes crude, refined products and gas carriers.
 - **Lag.** PortWatch publishes with a delay of several days.
 - **Spot vs futures.** The price is Brent spot (FRED series DCOILBRENTEU), not the front-month futures quoted in news.
