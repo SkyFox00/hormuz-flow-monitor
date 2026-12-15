@@ -1,12 +1,12 @@
 {
-  "as_of": "2026-12-06",
-  "flow_mbd_7d": 0.39,
-  "flow_change_wow": 0.28,
-  "pct_of_normal": 1.9,
-  "tankers_per_day_7d": 0.4,
-  "shortfall_mbd": 20.31,
-  "brent_usd": 96.89,
-  "brent_change_wow": -3.02,
+  "as_of": "2026-12-13",
+  "flow_mbd_7d": 0.08,
+  "flow_change_wow": -0.31,
+  "pct_of_normal": 0.4,
+  "tankers_per_day_7d": 1.7,
+  "shortfall_mbd": 20.62,
+  "brent_usd": 101.36,
+  "brent_change_wow": 4.47,
   "barrels_per_tonne_calibrated": 8.28,
   "source": "live"
 }
