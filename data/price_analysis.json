@@ -47,43 +47,43 @@
     {
       "measure": "brent_usd",
       "before": 68.37,
-      "since_closure": 102.12,
-      "change": 33.75
+      "since_closure": 101.76,
+      "change": 33.39
     },
     {
       "measure": "wti_usd",
       "before": 61.99,
-      "since_closure": 92.15,
-      "change": 30.16
+      "since_closure": 91.86,
+      "change": 29.87
     },
     {
       "measure": "spread_usd",
       "before": 6.36,
-      "since_closure": 10.44,
-      "change": 4.08
+      "since_closure": 10.35,
+      "change": 3.99
     },
     {
       "measure": "brent_vol_20d",
       "before": 33.75,
-      "since_closure": 71.61,
-      "change": 37.86
+      "since_closure": 71.12,
+      "change": 37.37
     }
   ],
   "sensitivity": {
     "pre_crisis_brent_usd": 68.37,
-    "current_brent_usd_20d": 95.94,
-    "premium_usd": 27.56,
+    "current_brent_usd_20d": 94.43,
+    "premium_usd": 26.06,
     "current_flow_mbd": 9.25,
     "shortfall_mbd": 11.45,
     "shortfall_pct_world": 11.0,
-    "usd_per_mbd": 2.41,
-    "pct_price_per_pct_supply": 3.66,
+    "usd_per_mbd": 2.28,
+    "pct_price_per_pct_supply": 3.46,
     "current_flow_source": "Kpler (via Global Energy Flow), 2026-11-24"
   },
   "scenarios": {
-    "25%": 105.79,
-    "50%": 93.31,
-    "75%": 80.84,
+    "25%": 103.77,
+    "50%": 91.97,
+    "75%": 80.17,
     "100%": 68.37
   }
 }
