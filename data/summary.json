@@ -5,8 +5,8 @@
   "pct_of_normal": 0.0,
   "tankers_per_day_7d": 0.6,
   "shortfall_mbd": 20.7,
-  "brent_usd": 93.05,
-  "brent_change_wow": 2.66,
+  "brent_usd": 90.11,
+  "brent_change_wow": -0.28,
   "barrels_per_tonne_calibrated": 8.28,
   "source": "live"
 }
